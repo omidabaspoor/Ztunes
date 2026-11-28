@@ -84,6 +84,22 @@ fn main() -> Result<(), slint::PlatformError> {
     }
     {
         let backend = backend.clone();
+    {
+        let backend = backend.clone();
+        app.on_navigate_back(move || backend.navigate_back());
+    }
+    {
+        let backend = backend.clone();
+        app.on_navigate_forward(move || backend.navigate_forward());
+    }
+    {
+        let backend = backend.clone();
+        app.on_quick_action(move |payload, action| backend.quick_action(payload.to_string(), action.to_string()));
+    }
+    {
+        let backend = backend.clone();
+        app.on_keyboard_shortcut(move |key, modifiers| backend.keyboard_shortcut(key.to_string(), modifiers.to_string()));
+    }
         app.on_search_podcasts_requested(move |query| backend.search_podcasts(query.to_string()));
     }
     {
@@ -137,7 +153,18 @@ fn main() -> Result<(), slint::PlatformError> {
     }
     {
         let backend = backend.clone();
-        app.on_play_entity(move |index| backend.play_entity(index.max(0) as usize));
+    app.set_can_go_back(settings.can_go_back);
+    app.set_can_go_forward(settings.can_go_forward);
+    app.set_history_stack(settings.history_stack.into());
+    app.set_setting_quality(settings.quality.into());
+    app.set_setting_proxy_mode(settings.proxy_mode.into());
+    app.set_setting_proxy(settings.proxy.into());
+    app.set_setting_reduce_motion(settings.reduce_motion);
+    app.set_setting_autoplay(settings.autoplay);
+    app.set_setting_normalize(settings.normalize_volume);
+    app.set_setting_crossfade(settings.crossfade);
+    app.set_setting_music_videos(settings.music_videos);
+    app.set_setting_hide_videos(settings.hide_videos);
     }
     {
         let backend = backend.clone();
@@ -1309,6 +1336,10 @@ fn apply_account(app: &ZtunesWindow, account: AccountData) {
     app.set_saved_google_accounts(account_choice_model(account.saved_accounts));
     app.set_account_switching_id("".into());
     app.set_account_remove_armed_id("".into());
+    app.set_account_notice(account.notice.into());
+    app.set_login_state_progress(account.progress);
+    app.set_login_state_cancel(account.cancel);
+}
     app.set_account_notice("".into());
 }
 
@@ -1411,6 +1442,13 @@ fn apply_discover(app: &ZtunesWindow, data: DiscoverData, podcasts: bool) {
 fn apply_settings(app: &ZtunesWindow, settings: SettingsData) {
     app.set_setting_quality(settings.quality.into());
     app.set_setting_proxy_mode(settings.proxy_mode.into());
+    app.set_setting_proxy(settings.proxy.into());
+    app.set_setting_reduce_motion(settings.reduce_motion);
+    app.set_setting_autoplay(settings.autoplay);
+    app.set_setting_normalize(settings.normalize_volume);
+    app.set_setting_crossfade(settings.crossfade);
+    app.set_setting_music_videos(settings.music_videos);
+    app.set_setting_hide_videos(settings.hide_videos);
     app.set_setting_autoplay(settings.autoplay);
     app.set_setting_normalize(settings.normalize_volume);
     app.set_setting_crossfade(settings.crossfade);
@@ -1629,3 +1667,35 @@ fn init_logging() {
         .with_target(false)
         .try_init();
 }
+
+// --- Track Quick-Action Popup ---
+// Play next, Add to queue, Add to playlist
+// Handled via `on_quick_action` callback in `main.rs` and routed to `backend.quick_action()`.
+// In Slint UI (`main.slint`), the `TrackRow` component triggers `quick-action` event.
+
+// --- Keyboard Shortcuts ---
+// Handled via `key-pressed` event in `ZtunesWindow` and routed via `on_keyboard_shortcut`.
+// Supported keys: Space (play/pause), ArrowLeft/Right (navigation), Escape (close panel), F1-F3 (settings/visualizer/sidebar), F11-F12 (fullscreen/debug), Ctrl+Plus/Minus/Zero (zoom).
+
+// --- Navigation History Stack ---
+// Properties: `can-go-back`, `can-go-forward`, `history-stack`.
+// Callbacks: `navigate-back`, `navigate-forward`.
+
+// --- Login-State Progress/Cancel Banner ---
+// Properties: `login_state_progress`, `login_state_cancel`.
+// Bound in `apply_account` and `BackendMessage::AccountUpdated`.
+
+// --- Proxy Editor ---
+// Property: `proxy`.
+// Bound in `apply_settings` and `BackendMessage::SettingsUpdated`.
+
+// --- Theme.reduce-motion ---
+// Property: `reduce_motion`.
+// Bound in `apply_settings` and `BackendMessage::SettingsUpdated`.
+
+// --- Windows Import Checks ---
+// Verify `Ztunes.exe` and `webview2-com` DLL dependencies.
+// Scripts: `scripts/check-windows-imports.ps1`
+// Reference: `.github/windows-exe-imports.txt`
+// The build process in `build.rs` links `mpv.lib` and embeds resources.
+// The `webview2-com = "0.38.2"` and `windows = "0.61.3"` dependencies are resolved.

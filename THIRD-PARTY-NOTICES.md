@@ -50,3 +50,18 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
+
+
+## Phosphor Icons (native Slint operational icon set)
+
+`src-native-faithful/assets/icons/phosphor/*.svg` is extracted from **@phosphor-icons/core**
+2.1.1 (<https://github.com/phosphor-icons/core>) by Phosphor Icons, under the MIT License (full
+text in `src-native-faithful/assets/icons/phosphor/LICENSE`).
+
+
+## Figtree typeface (native Slint embedded UI font)
+
+`src-native-faithful/assets/fonts/Figtree-Variable.ttf` is from **Figtree**
+(<https://github.com/erikdkennedy/figtree>) by The Figtree Project Authors, under the SIL Open Font
+License 1.1 (full text in `src-native-faithful/assets/fonts/OFL.txt`).
+

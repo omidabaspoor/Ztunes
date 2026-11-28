@@ -4,8 +4,10 @@ members = [
     "crates/core",
     "crates/innertube",
     "crates/player",
-    "src-native",
     "src-tauri",
+]
+exclude = [
+    "src-native-faithful",
 ]
 
 [workspace.package]

@@ -4,6 +4,10 @@ version = "1.1.0-alpha.10"
 edition = "2021"
 publish = false
 
+[[bin]]
+name = "Ztunes"
+path = "src/main.rs"
+
 [features]
 default = ["renderer-skia"]
 renderer-skia = ["slint/backend-winit", "slint/accessibility", "slint/renderer-skia"]
@@ -38,22 +42,29 @@ encore-core = { path = "../crates/core", features = ["quickjs"] }
 innertube = { path = "../crates/innertube" }
 player = { path = "../crates/player" }
 futures-util = "0.3"
+tokio = { version = "1", features = ["sync", "time", "macros"] }
+url = "2"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 image = { version = "0.25", default-features = false, features = ["png"] }
 rfd = "0.15.4"
 souvlaki = { version = "0.8.3", default-features = false }
 tray-icon = "0.24.1"
-url = "2"
+webview2-com = "0.38.2"
 windows = { version = "0.61", features = [
   "Win32_Foundation",
   "Win32_Graphics_Gdi",
   "Win32_Networking_WinHttp",
+  "Win32_System_Com",
+  "Win32_System_LibraryLoader",
   "Win32_System_Threading",
   "Win32_UI_HiDpi",
   "Win32_UI_Shell",
   "Win32_UI_WindowsAndMessaging",
 ] }
+
+[target.'cfg(target_os = "windows")'.build-dependencies]
+embed-resource = "3.0"
 
 # Generated Slint bindings are source-heavy but do not need package-local line tables during
 # development checks. Keeping them off lowers peak rustc memory while application code retains

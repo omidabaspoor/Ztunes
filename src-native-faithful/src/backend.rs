@@ -292,6 +292,7 @@ pub struct DiscoverData {
 pub struct SettingsData {
     pub quality: String,
     pub proxy_mode: String,
+    pub proxy: String,
     pub autoplay: bool,
     pub normalize_volume: bool,
     pub crossfade: bool,
@@ -299,6 +300,7 @@ pub struct SettingsData {
     pub hide_videos: bool,
     pub enable_history: bool,
     pub close_to_tray: bool,
+    pub reduce_motion: bool,
     pub podcast_sponsorblock: bool,
     pub podcast_country: String,
     pub podcast_index: bool,
@@ -309,6 +311,7 @@ impl Default for SettingsData {
         Self {
             quality: "AUTO".into(),
             proxy_mode: "auto".into(),
+            proxy: String::new(),
             autoplay: true,
             normalize_volume: false,
             crossfade: false,
@@ -316,6 +319,7 @@ impl Default for SettingsData {
             hide_videos: false,
             enable_history: true,
             close_to_tray: false,
+            reduce_motion: false,
             podcast_sponsorblock: true,
             podcast_country: "US".into(),
             podcast_index: false,
@@ -512,6 +516,7 @@ impl Host for NativeHost {
 #[derive(Clone)]
 pub struct Backend {
     state: Arc<RwLock<Option<Arc<AppState>>>>,
+    signin: Arc<crate::native_signin::NativeSignInManager>,
     entity_playback: Arc<RwLock<Option<EntityPlayback>>>,
     entity_request: Arc<AtomicU64>,
     search_continuation: Arc<RwLock<Option<SearchContinuation>>>,
@@ -524,8 +529,14 @@ impl Backend {
         #[cfg(target_os = "windows")] media_hwnd: Option<isize>,
     ) -> (Self, mpsc::Receiver<BackendMessage>) {
         let (tx, rx) = mpsc::channel();
+        #[cfg(target_os = "windows")]
+        let owner_hwnd = media_hwnd;
+        #[cfg(not(target_os = "windows"))]
+        let owner_hwnd = None;
+        let signin = crate::native_signin::NativeSignInManager::new(owner_hwnd);
         let backend = Backend {
             state: Arc::new(RwLock::new(None)),
+            signin: signin.clone(),
             entity_playback: Arc::new(RwLock::new(None)),
             entity_request: Arc::new(AtomicU64::new(0)),
             search_continuation: Arc::new(RwLock::new(None)),
@@ -550,6 +561,7 @@ impl Backend {
                         let state = booted.state.clone();
                         *state_slot.write().unwrap_or_else(|e| e.into_inner()) =
                             Some(state.clone());
+                        spawn_session_healer(state.clone(), signin);
                         let _ = tx.send(BackendMessage::Ready);
                         spawn_snapshot(state.clone(), tx.clone());
                         spawn_queue_snapshot(state.clone(), tx.clone());
@@ -862,7 +874,22 @@ impl Backend {
         spawn_account(state, self.tx.clone());
     }
 
+    pub fn start_sign_in(&self, add_account: bool, account_hint: Option<String>) {
+        let Some(state) = self.state() else {
+            let _ = self.tx.send(BackendMessage::OperationFailed(
+                "The music core is still starting.".into(),
+            ));
+            return;
+        };
+        self.signin.open_login(state, add_account, account_hint);
+    }
+
+    pub fn cancel_sign_in(&self) {
+        self.signin.cancel_login();
+    }
+
     pub fn sign_out(&self) {
+        self.signin.cancel_login();
         let Some(state) = self.state() else { return };
         let tx = self.tx.clone();
         encore_core::rt::spawn(async move {
@@ -1774,11 +1801,66 @@ impl Backend {
     pub fn set_setting(&self, key: String, value: String) {
         let Some(state) = self.state() else { return };
         let tx = self.tx.clone();
+        if key == "native_reduce_motion" {
+            state.db.set_setting("native_reduce_motion", &value);
+            spawn_settings(state, tx);
+            return;
+        }
         encore_core::rt::spawn(async move {
             match encore_core::api::set_setting(&state, &key, &value).await {
                 Ok(()) => spawn_settings(state, tx),
                 Err(error) => {
                     let _ = tx.send(BackendMessage::OperationFailed(error));
+                }
+            }
+        });
+    }
+
+    pub fn add_payload_to_queue(&self, payload: String, play_next: bool) {
+        let Ok(song) = serde_json::from_str::<SongItem>(&payload) else { return };
+        let Some(state) = self.state() else { return };
+        let tx = self.tx.clone();
+        encore_core::rt::spawn(async move {
+            let res = if play_next {
+                encore_core::api::play_next(&state, vec![song], None).await
+            } else {
+                encore_core::api::add_to_queue(&state, vec![song], None).await
+            };
+            match res {
+                Ok(()) => {
+                    let _ = tx.send(BackendMessage::OperationSucceeded(
+                        if play_next { "Playing next" } else { "Added to queue" }.into(),
+                    ));
+                    spawn_queue_snapshot(state, tx);
+                }
+                Err(error) => {
+                    let _ = tx.send(BackendMessage::OperationFailed(error));
+                }
+            }
+        });
+    }
+
+    pub fn add_payload_to_playlist(&self, playlist_id: String, payload: String) {
+        let Ok(song) = serde_json::from_str::<SongItem>(&payload) else { return };
+        let Some(state) = self.state() else { return };
+        let backend = self.clone();
+        encore_core::rt::spawn(async move {
+            match encore_core::api::add_to_playlist(
+                &state,
+                playlist_id,
+                vec![song.video_id.clone()],
+                Some(vec![song]),
+            )
+            .await
+            {
+                Ok(()) => {
+                    let _ = backend
+                        .tx
+                        .send(BackendMessage::OperationSucceeded("Added to playlist".into()));
+                    backend.refresh_initial_data();
+                }
+                Err(error) => {
+                    let _ = backend.tx.send(BackendMessage::OperationFailed(error));
                 }
             }
         });
@@ -3239,6 +3321,33 @@ fn spawn_account(state: Arc<AppState>, tx: mpsc::Sender<BackendMessage>) {
     });
 }
 
+fn spawn_session_healer(
+    state: Arc<AppState>,
+    signin: Arc<crate::native_signin::NativeSignInManager>,
+) {
+    let rejected = state.it.session_rejected();
+    let rotated = state.it.cookie_changed();
+    encore_core::rt::spawn(async move {
+        if state.it.is_logged_in() {
+            if let Some(client) = state.clients.get(innertube::METADATA_CLIENT) {
+                let _ = innertube::without_healing(state.it.account_menu(client)).await;
+            }
+        }
+        let mut keepalive = tokio::time::interval(std::time::Duration::from_secs(30 * 60));
+        keepalive.tick().await;
+        loop {
+            tokio::select! {
+                _ = rejected.notified() => {
+                    let _heal = state.it.begin_heal();
+                    innertube::without_healing(signin.refresh_session(state.clone())).await;
+                }
+                _ = rotated.notified() => state.persist_rotated_cookie(),
+                _ = keepalive.tick() => state.keep_session_alive().await,
+            }
+        }
+    });
+}
+
 fn spawn_settings(state: Arc<AppState>, tx: mpsc::Sender<BackendMessage>) {
     encore_core::rt::spawn(async move {
         match encore_core::api::get_settings(&state).await {
@@ -3248,6 +3357,11 @@ fn spawn_settings(state: Arc<AppState>, tx: mpsc::Sender<BackendMessage>) {
                     get(key).map(|value| value == "true").unwrap_or(default)
                 };
                 let podcast = encore_core::podcasts::api::podcast_settings(&state.db);
+                let reduce_motion = state
+                    .db
+                    .get_setting("native_reduce_motion")
+                    .map(|v| v == "true")
+                    .unwrap_or(false);
                 let settings = SettingsData {
                     quality: get("quality").unwrap_or("AUTO").to_owned(),
                     proxy_mode: get("proxy_mode")
@@ -3256,6 +3370,7 @@ fn spawn_settings(state: Arc<AppState>, tx: mpsc::Sender<BackendMessage>) {
                         })
                         .unwrap_or("auto")
                         .to_owned(),
+                    proxy: get("proxy").unwrap_or_default().to_owned(),
                     autoplay: enabled("autoplay", true),
                     normalize_volume: enabled("normalize_volume", false),
                     crossfade: enabled("crossfade", false),
@@ -3263,6 +3378,7 @@ fn spawn_settings(state: Arc<AppState>, tx: mpsc::Sender<BackendMessage>) {
                     hide_videos: enabled("hide_videos", false),
                     enable_history: enabled("enable_history", true),
                     close_to_tray: enabled("close_to_tray", false),
+                    reduce_motion,
                     podcast_sponsorblock: podcast.sponsorblock,
                     podcast_country: podcast.country,
                     podcast_index: podcast.podcastindex,
