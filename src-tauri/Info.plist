@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Retained only for inherited macOS compatibility work. Ztunes distribution targets Windows,
+     and device sync is disabled until an official Ztunes companion exists. -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Ztunes can find approved companion devices on your local network when device sync is enabled.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_encore-sync._tcp</string>
+	</array>
+</dict>
+</plist>

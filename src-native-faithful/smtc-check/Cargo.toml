@@ -1,0 +1,11 @@
+[package]
+name = "ztunes-native-smtc-check"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+souvlaki = { version = "0.8.3", default-features = false }
+tracing = "0.1"
+
+[workspace]

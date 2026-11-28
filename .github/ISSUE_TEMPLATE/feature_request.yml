@@ -1,0 +1,32 @@
+name: Feature request
+description: Suggest an improvement for Ztunes on Windows 10/11.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: request
+    attributes:
+      label: What would you like Ztunes to do?
+      description: Describe the user problem first, then the behavior you want.
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Why would this help?
+      description: Include your workflow and any accessibility, playback, import, or Windows-integration needs.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Playback and queue
+        - YouTube Music
+        - Spotify import and matching
+        - Library and downloads
+        - Windows integration
+        - Interface and accessibility
+        - Other
+    validations:
+      required: true

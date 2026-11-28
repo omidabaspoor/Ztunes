@@ -1,0 +1,56 @@
+name: Something is broken
+description: Report a Ztunes bug on Windows 10 or Windows 11.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What went wrong?
+      description: Tell us what you did, what you expected, and what Ztunes did instead.
+      placeholder: I pressed play on a song and the player stayed paused.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Windows version
+      options:
+        - Windows 10 x64
+        - Windows 11 x64
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Ztunes version
+      description: Find this in Settings > About.
+      placeholder: "1.1.0-alpha.1"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: package
+    attributes:
+      label: Installation type
+      options:
+        - NSIS installer
+        - MSI installer
+        - Development build
+        - I do not know
+    validations:
+      required: true
+
+  - type: textarea
+    id: system
+    attributes:
+      label: Diagnostics
+      description: Paste the redacted diagnostics from Settings > About when available. Review them before submitting.
+      render: text
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Add screenshots, a screen recording, reproduction details, and whether this install migrated older Spotless or Encore data.

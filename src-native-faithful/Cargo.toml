@@ -1,0 +1,71 @@
+[package]
+name = "ztunes-native-faithful"
+version = "1.1.0-alpha.10"
+edition = "2021"
+publish = false
+
+[features]
+default = ["renderer-skia"]
+renderer-skia = ["slint/backend-winit", "slint/accessibility", "slint/renderer-skia"]
+# A lower-memory runnable path that keeps the native winit backend but swaps the renderer.
+renderer-software = [
+  "slint/backend-winit",
+  "slint/accessibility",
+  "slint/renderer-software",
+  "slint/image-default-formats",
+  "dep:i-slint-core",
+]
+# Source-integration checks do not create a window. Leaving the platform backend out avoids
+# feature-unifying the generated UI crate with winit/accessibility, which otherwise exceeds this
+# 1.9 GiB host while still compiling every callback, model conversion, and backend seam in main.rs.
+check-software = [
+  "slint/renderer-software",
+  "dep:i-slint-core",
+]
+
+[dependencies]
+slint = { version = "1.19.1", default-features = false, features = ["std", "compat-1-18"] }
+i-slint-core = { version = "1.19.1", features = ["image-decoders"], optional = true }
+ztunes-native-ui = { path = "ui" }
+serde_json = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+# Keep the recovered desktop core's V8 BotGuard and romanization defaults, and add the in-process
+# QuickJS cipher required by the browser-free native host.
+encore-core = { path = "../crates/core", features = ["quickjs"] }
+# View models keep the recovered core's exact browse/song identities so navigation and playback
+# pass the same data shapes as the previous UI rather than inventing a second native DTO format.
+innertube = { path = "../crates/innertube" }
+player = { path = "../crates/player" }
+futures-util = "0.3"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+image = { version = "0.25", default-features = false, features = ["png"] }
+rfd = "0.15.4"
+souvlaki = { version = "0.8.3", default-features = false }
+tray-icon = "0.24.1"
+url = "2"
+windows = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_Networking_WinHttp",
+  "Win32_System_Threading",
+  "Win32_UI_HiDpi",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+# Generated Slint bindings are source-heavy but do not need package-local line tables during
+# development checks. Keeping them off lowers peak rustc memory while application code retains
+# normal debug information.
+[profile.dev.package.ztunes-native-ui]
+debug = 0
+
+# The recovered core includes V8/BotGuard and large generated dictionaries under the shipping
+# feature set. Omitting package-local line tables keeps serial integration checks viable here;
+# release builds and runtime behavior are unaffected.
+[profile.dev.package.encore-core]
+debug = 0
+
+[workspace]
+members = ["ui"]

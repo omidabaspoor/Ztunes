@@ -1,0 +1,11 @@
+   Compiling ztunes-native-faithful v1.1.0-alpha.10 (/home/user/ztunes-recovered-source/src-native-faithful)
+warning: unused variable: `manager`
+   --> src/backend.rs:989:14
+    |
+989 |     let Some(manager) = encore_core::downloads::mgr() else {
+    |              ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_manager`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ztunes-native-faithful` (bin "ztunes-native-faithful") generated 1 warning (run `cargo fix --bin "ztunes-native-faithful" -p ztunes-native-faithful` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 15.79s

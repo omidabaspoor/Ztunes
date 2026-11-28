@@ -1,0 +1,5 @@
+# Ztunes Windows load-time DLL allowlist.
+#
+# Intentionally empty during source recovery. Populate only after reviewing dumpbin /DEPENDENTS on
+# the first controlled Windows release-candidate build. Keeping this empty makes
+# scripts/check-windows-imports.ps1 fail closed rather than silently trusting inherited imports.

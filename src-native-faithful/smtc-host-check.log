@@ -1,0 +1,20 @@
+    Updating crates.io index
+     Locking 16 packages to highest compatible versions
+      Adding block v0.1.6
+      Adding cocoa v0.24.1
+      Adding cocoa-foundation v0.1.2
+      Adding core-graphics v0.22.3
+      Adding malloc_buf v0.0.6
+      Adding objc v0.2.7
+      Adding souvlaki v0.8.3 (available: v0.9.3)
+      Adding windows v0.44.0
+      Adding windows-targets v0.42.2
+      Adding windows_aarch64_gnullvm v0.42.2
+      Adding windows_aarch64_msvc v0.42.2
+      Adding windows_i686_gnu v0.42.2
+      Adding windows_i686_msvc v0.42.2
+      Adding windows_x86_64_gnu v0.42.2
+      Adding windows_x86_64_gnullvm v0.42.2
+      Adding windows_x86_64_msvc v0.42.2
+    Checking ztunes-native-faithful v1.1.0-alpha.10 (/home/user/ztunes-recovered-source/src-native-faithful)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 12.09s

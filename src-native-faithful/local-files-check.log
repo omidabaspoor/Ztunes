@@ -1,0 +1,21 @@
+    Updating crates.io index
+     Locking 5 packages to highest compatible versions
+      Adding ashpd v0.11.1
+      Adding async-fs v2.2.0
+      Adding async-net v2.0.0
+      Adding pollster v0.4.0
+      Adding rfd v0.15.4 (available: v0.18.0)
+   Compiling ztunes-native-faithful v1.1.0-alpha.10 (/home/user/ztunes-recovered-source/src-native-faithful)
+warning: method `add_local_folder` is never used
+   --> src/backend.rs:322:12
+    |
+241 | impl Backend {
+    | ------------ method in this implementation
+...
+322 |     pub fn add_local_folder(&self, path: String) {
+    |            ^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ztunes-native-faithful` (bin "ztunes-native-faithful") generated 1 warning
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 17.41s

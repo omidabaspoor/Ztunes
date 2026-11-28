@@ -1,0 +1,6 @@
+error: no such command: `xwin`
+
+help: a command with a similar name exists: `fix`
+
+help: view all installed commands with `cargo --list`
+help: find a package to install `xwin` with `cargo search cargo-xwin`

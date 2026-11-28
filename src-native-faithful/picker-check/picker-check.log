@@ -1,0 +1,21 @@
+ Downloading crates ...
+  Downloaded async-net v2.0.0
+  Downloaded async-fs v2.2.0
+  Downloaded ashpd v0.11.1
+  Downloaded pollster v0.4.0
+  Downloaded rfd v0.15.4
+  Downloaded tempfile v3.27.0
+  Downloaded uds_windows v1.2.1
+  Downloaded windows-targets v0.52.6
+  Downloaded windows_x86_64_msvc v0.52.6
+  Downloaded windows_x86_64_gnu v0.52.6
+  Downloaded windows-sys v0.61.2
+  Downloaded windows-sys v0.59.0
+   Compiling windows_x86_64_msvc v0.52.6
+   Compiling rfd v0.15.4
+    Checking log v0.4.35
+    Checking windows-targets v0.52.6
+    Checking windows-sys v0.59.0
+    Checking raw-window-handle v0.6.2
+    Checking ztunes-native-picker-check v0.1.0 (/home/user/ztunes-recovered-source/src-native-faithful/picker-check)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.81s
