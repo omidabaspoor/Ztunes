@@ -1,0 +1,24 @@
+{
+  "_doc": "Ztunes Browse tile colours. The Windows UI imports this file through ui/src/lib/discover/data.ts. This is a distinct palette, not Spotify's: saturated, varied, and tested for white-text contrast in crates/core/src/browse_tiles.rs. `fixed` defines the fixed tiles; `palette` colours genre and mood tiles in order, cycling.",
+  "fixed": {
+    "charts": "#6a2fd8",
+    "podcasts": "#0b7a75",
+    "audiobooks": "#c2410c",
+    "made_for_you": "#1f4fa8",
+    "new_releases": "#d6246e"
+  },
+  "palette": [
+    "#be123c",
+    "#15803d",
+    "#9d2bb0",
+    "#0e6ba8",
+    "#a16207",
+    "#3f7d20",
+    "#b0279f",
+    "#d6246e",
+    "#0b7a75",
+    "#6a2fd8",
+    "#1f4fa8",
+    "#c2410c"
+  ]
+}

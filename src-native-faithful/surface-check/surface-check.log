@@ -1,0 +1,11 @@
+   Compiling yeslogic-fontconfig-sys v6.0.1
+   Compiling ztunes-native-surface-check v0.1.0 (/home/user/ztunes-recovered-source/src-native-faithful/surface-check)
+    Checking fontique v0.12.0
+    Checking parley_engine v0.12.0
+    Checking parley v0.12.0
+    Checking i-slint-common v1.19.1
+    Checking i-slint-core v1.19.1
+    Checking i-slint-renderer-software v1.19.1
+    Checking i-slint-backend-selector v1.19.1
+    Checking slint v1.19.1
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 28.22s

@@ -1,0 +1,4 @@
+    Checking encore-core v1.1.0-alpha.8 (/home/user/ztunes-recovered-source/crates/core)
+    Checking ztunes-native-ui v1.1.0-alpha.10 (/home/user/ztunes-recovered-source/src-native-faithful/ui)
+    Checking ztunes-native-faithful v1.1.0-alpha.10 (/home/user/ztunes-recovered-source/src-native-faithful)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 36.69s

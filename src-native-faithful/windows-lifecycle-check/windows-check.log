@@ -1,0 +1,5 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking windows v0.61.3
+    Checking ztunes-windows-lifecycle-check v0.0.0 (/home/user/ztunes-recovered-source/src-native-faithful/windows-lifecycle-check)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.76s

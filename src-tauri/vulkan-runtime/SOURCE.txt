@@ -1,0 +1,5 @@
+Official LunarG Vulkan Runtime 1.4.363.0 x64 component.
+Source: https://sdk.lunarg.com/sdk/download/1.4.363.0/windows/VulkanRT-X64-1.4.363.0-Components.zip
+Components ZIP SHA-256: a25a927aa8b9f0371048f1861cf88ac3b9bc9b1fb332c42d897c8ab32695769a
+Bundled x64 vulkan-1.dll SHA-256: e1fcfc9489beefa6a6d9d11d6c7517f6a2b7f16e0d3fb8f4103bee0210f314a3
+Retrieved: 2026-11-22

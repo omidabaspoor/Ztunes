@@ -1,0 +1,17 @@
+[package]
+name = "ztunes-native-backend-check"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+serde_json = "1"
+tracing = "0.1"
+encore-core = { path = "../../crates/core", default-features = false, features = ["quickjs"] }
+innertube = { path = "../../crates/innertube" }
+player = { path = "../../crates/player" }
+futures-util = "0.3"
+tokio = { version = "1", features = ["sync", "time", "macros"] }
+url = "2"
+
+[workspace]

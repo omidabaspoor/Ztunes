@@ -1,0 +1,797 @@
+import { ScrollView } from "std-widgets.slint";
+import "../assets/fonts/Figtree-Variable.ttf" as Figtree;
+
+export component Theme {
+    in-out property <bool> reduce-motion: false;
+    property <color> primary: #ff5167;
+    property <color> background: #050506;
+    property <color> surface: #151518;
+}
+
+export struct CardData {
+    kind: string,
+    id: string,
+    title: string,
+    subtitle: string,
+    payload: string,
+    artwork: image,
+    has-artwork: bool,
+    tone: color,
+    accent: color,
+    round: bool,
+}
+
+export struct AccountChoiceData {
+    id: string,
+    name: string,
+    secondary: string,
+    artwork: image,
+    has-artwork: bool,
+    active: bool,
+}
+
+export struct LibraryFolderData {
+    id: string,
+    name: string,
+    parent-id: string,
+    depth: int,
+    item-count: int,
+}
+
+export struct TrackData {
+    id: string,
+    title: string,
+    artist: string,
+    duration: string,
+    payload: string,
+    explicit: bool,
+    saved: bool,
+    played: bool,
+    progress: float,
+    progress-label: string,
+}
+
+export struct EqBandData {
+    label: string,
+    value: float,
+}
+
+export struct HistoryItemData {
+    heading: string,
+    id: string,
+    title: string,
+    artist: string,
+    duration: string,
+    payload: string,
+    explicit: bool,
+}
+
+export struct SearchSuggestionData {
+    text: string,
+    history: bool,
+}
+
+export struct LyricsData {
+    text: string,
+    secondary: string,
+    time-ms: float,
+    end-time-ms: float,
+}
+
+export struct ChapterData {
+    title: string,
+    start-label: string,
+    duration-label: string,
+    start-secs: float,
+    artwork: image,
+    has-artwork: bool,
+    url: string,
+}
+
+export struct QueueData {
+    index: int,
+    title: string,
+    artist: string,
+    duration: string,
+    heading: string,
+    current: bool,
+    unavailable: bool,
+    queued: bool,
+    autoplay: bool,
+}
+
+export struct DownloadData {
+    id: string,
+    title: string,
+    subtitle: string,
+    status: string,
+}
+
+export struct DownloadTrackData {
+    id: string,
+    title: string,
+    artist: string,
+    duration: string,
+    payload: string,
+    state: string,
+    status: string,
+    error: string,
+    attempts: int,
+    progress: float,
+}
+
+export struct DeviceData {
+    name: string,
+    description: string,
+    selected: bool,
+    active: bool,
+}
+
+component SymbolButton inherits Rectangle {
+    in property <string> glyph;
+    in property <bool> active: false;
+    in property <bool> filled: false;
+    in property <bool> enabled: true;
+    callback clicked;
+    width: 32px;
+    height: 32px;
+    border-radius: 16px;
+    background: filled ? Theme.surface : touch.has-hover && enabled ? #ffffff14 : transparent;
+
+    @image-url("../assets/icons/phosphor/" + root.glyph + ".svg") {
+        colorize: !root.enabled ? #5d5d63 : root.active ? Theme.primary : touch.has-hover ? #ffffff : #b3b3b3;
+        width: 20px;
+        height: 20px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
+component WindowButton inherits Rectangle {
+    in property <string> glyph;
+    in property <bool> close-button: false;
+    callback clicked;
+    width: 46px;
+    height: 64px;
+    background: touch.has-hover ? (close-button ? #c42b1c : #ffffff10) : transparent;
+
+    @image-url("../assets/icons/phosphor/" + root.glyph + ".svg") {
+        colorize: #dedee2;
+        width: 14px;
+        height: 14px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+component Chip inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected: false;
+    callback clicked;
+    height: 32px;
+    min-width: 48px;
+    border-radius: 16px;
+    background: selected ? #ffffff : touch.has-hover ? #ffffff24 : #ffffff18;
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        Text {
+            text: root.label;
+            color: root.selected ? #000000 : #ffffff;
+            font-size: 13px;
+            font-weight: 600;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+    }
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+component ZSlider inherits Rectangle {
+    in property <float> minimum: 0;
+    in property <float> maximum: 100;
+    in-out property <float> value: 0;
+    callback changed(float);
+    private property <float> fraction: maximum > minimum ? (value - minimum) / (maximum - minimum) : 0;
+    height: 14px;
+    background: transparent;
+
+    Rectangle {
+        x: 0px;
+        y: 5px;
+        width: parent.width;
+        height: 4px;
+        border-radius: 2px;
+        background: #ffffff4d;
+    }
+    Rectangle {
+        x: 0px;
+        y: 5px;
+        width: max(0px, min(parent.width, parent.width * root.fraction));
+        height: 4px;
+        border-radius: 2px;
+        background: touch.has-hover || touch.pressed ? #ff1838 : #ffffff;
+    }
+    Rectangle {
+        x: max(0px, min(parent.width - 10px, parent.width * root.fraction - 5px));
+        y: 2px;
+        width: 10px;
+        height: 10px;
+        border-radius: 5px;
+        background: #ffffff;
+        opacity: touch.has-hover || touch.pressed ? 1 : 0;
+    }
+    touch := TouchArea {
+        pointer-event(event) => {
+            if event.button == PointerEventButton.left && event.kind != PointerEventKind.up {
+                root.value = root.minimum + max(0.0, min(1.0, self.mouse-x / self.width)) * (root.maximum - root.minimum);
+                root.changed(root.value);
+            }
+        }
+        moved => {
+            if self.pressed {
+                root.value = root.minimum + max(0.0, min(1.0, self.mouse-x / self.width)) * (root.maximum - root.minimum);
+                root.changed(root.value);
+            }
+        }
+    }
+}
+
+component ArtCover inherits Rectangle {
+    in property <color> tone: #ef6276;
+    in property <color> accent: #2b718f;
+    in property <image> artwork;
+    in property <bool> has-artwork: false;
+    in property <bool> round: false;
+    border-radius: round ? self.width / 2 : 4px;
+    clip: true;
+    background: tone;
+
+    if root.has-artwork: Image { source: root.artwork; width: parent.width; height: parent.height; image-fit: cover; }
+    if !root.has-artwork: Rectangle {
+        x: parent.width * 0.22;
+        y: parent.height * 0.18;
+        width: parent.width * 0.56;
+        height: parent.height * 0.56;
+        border-radius: self.width / 2;
+        background: root.accent;
+    }
+    if !root.has-artwork: Rectangle { x: 0px; y: parent.height * 0.66; width: parent.width; height: 2px; background: #d52d4d; }
+    if !root.has-artwork: Rectangle { x: 0px; y: parent.height * 0.72; width: parent.width; height: 2px; background: #d52d4d; }
+    if !root.has-artwork: Rectangle { x: 0px; y: parent.height * 0.78; width: parent.width; height: 2px; background: #d52d4d; }
+}
+
+component AbstractCover inherits Rectangle {
+    in property <color> tone: #4e519e;
+    in property <color> accent: #ef6b86;
+    in property <string> mark: "";
+    in property <image> artwork;
+    in property <bool> has-artwork: false;
+    border-radius: 4px;
+    clip: true;
+    background: tone;
+    if root.has-artwork: Image { source: root.artwork; width: parent.width; height: parent.height; image-fit: cover; }
+    if !root.has-artwork: Rectangle {
+        x: -parent.width * 0.08;
+        y: parent.height * 0.52;
+        width: parent.width * 0.75;
+        height: parent.height * 0.58;
+        background: accent;
+        transform-rotation: 18deg;
+    }
+    if !root.has-artwork: Rectangle {
+        x: parent.width * 0.55;
+        y: -parent.height * 0.08;
+        width: parent.width * 0.62;
+        height: parent.height * 0.62;
+        border-radius: self.width / 2;
+        background: #ffffff1e;
+    }
+    if !root.has-artwork: Text {
+        text: root.mark;
+        color: #ffffff;
+        font-size: parent.width * 0.28;
+        font-weight: 800;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+component ZtunesWindow inherits Rectangle {
+    property <Theme> theme: Theme {};
+    in-out property <string> right-view: "";
+    in-out property <string> current-page: "Home";
+    in-out property <bool> can-go-back: false;
+    in-out property <bool> can-go-forward: false;
+    in-out property <string> history-stack: "";
+    default-font-family: "Figtree";
+    background: Theme.background;
+    min-width: 600px;
+    min-height: 700px;
+
+    // --- ZtunesWindow Header ---
+    Rectangle {
+        width: parent.width;
+        height: 64px;
+        background: Theme.surface;
+        HorizontalLayout {
+            padding-left: 14px;
+            padding-right: 14px;
+            spacing: 12px;
+            WindowButton { glyph: "sidebar-simple"; clicked => { root.toggle-sidebar(); } }
+            WindowButton { glyph: "corners-out"; clicked => { root.maximize(); } }
+            Rectangle { horizontal-stretch: 1; }
+            WindowButton { glyph: "square"; close-button: false; clicked => { root.minimize(); } }
+            WindowButton { glyph: "moon"; close-button: false; clicked => { root.toggle-theme(); } }
+            WindowButton { glyph: "waveform"; close-button: false; clicked => { root.open-visualizer(); } }
+            WindowButton { glyph: "app-window"; close-button: false; clicked => { root.open-settings(); } }
+            WindowButton { glyph: "corners-in"; close-button: false; clicked => { root.restore(); } }
+            WindowButton { glyph: "sidebar-simple"; close-button: true; clicked => { root.close(); } }
+        }
+    }
+    // --- Navigation Bar ---
+    Rectangle {
+        width: parent.width;
+        height: 48px;
+        background: Theme.surface;
+        HorizontalLayout {
+            padding-left: 14px;
+            padding-right: 14px;
+            spacing: 8px;
+            SymbolButton { glyph: "corners-out"; enabled: root.can-go-back; active: root.can-go-back; clicked => { root.navigate-back(); } }
+            SymbolButton { glyph: "corners-in"; enabled: root.can-go-forward; active: root.can-go-forward; clicked => { root.navigate-forward(); } }
+            Rectangle { horizontal-stretch: 1; }
+            Text { text: root.history-stack; color: #b3b3b3; font-size: 12px; vertical-alignment: center; horizontal-alignment: center; }
+            WindowButton { glyph: "sidebar-simple"; clicked => { root.toggle-sidebar(); } }
+            WindowButton { glyph: "app-window"; clicked => { root.open-settings(); } }
+        }
+    }
+    // --- Keyboard Shortcuts ---
+    focus: true;
+    key-pressed(event) => {
+        if event.key == Key.Space && root.current-page != "Settings" && root.current-page != "Downloads" && root.current-page != "Equalizer" && root.current-page != "Devices" && root.current-page != "Local Files" { root.toggle-play(); }
+        else if event.key == Key.ArrowLeft && root.can-go-back { root.navigate-back(); }
+        else if event.key == Key.ArrowRight && root.can-go-forward { root.navigate-forward(); }
+        else if event.key == Key.Escape { root.right-view = ""; }
+        else if event.key == Key.F1 { root.open-settings(); }
+        else if event.key == Key.F2 { root.open-visualizer(); }
+        else if event.key == Key.F3 { root.toggle-sidebar(); }
+        else if event.key == Key.F11 { root.toggle-fullscreen(); }
+        else if event.key == Key.F12 { root.open-debug(); }
+        else if event.key == Key.Plus && event.modifiers & Modifiers.Control { root.zoom-in(); }
+        else if event.key == Key.Minus && event.modifiers & Modifiers.Control { root.zoom-out(); }
+        else if event.key == Key.Zero && event.modifiers & Modifiers.Control { root.reset-zoom(); }
+    }
+    // --- End Header ---
+    // ... (rest of the file will be inserted below)
+                            value: root.account-signout-armed ? "Confirm" : root.account-selection-required ? "Cancel" : "Sign out";
+                            selected: root.account-signout-armed;
+                            clicked => { if root.account-signout-armed { root.account-signout-armed = false; root.account-notice = root.account-selection-required ? "Cancelling sign-in…" : "Signing out…"; root.sign-out(); } else { root.account-signout-armed = true; } }
+                        }
+                        if !root.account-signed-in && !root.account-selection-required: SettingRow {
+                            label: root.saved-google-accounts.length > 0 ? "Use a saved account above" : "Secure sign-in is still pending";
+                            hint: root.saved-google-accounts.length > 0 ? "Saved sessions reactivate without exposing their cookies. A new account still requires the recovered isolated cookie-capture window." : "A faithful new sign-in uses recovered secure cookie capture; this port does not substitute a password form or weaken the boundary.";
+                            value: "Protected";
+                        }
+                    }
+                }
+
+                if root.current-page == "Settings": ScrollView {
+                    width: parent.width;
+                    height: parent.height;
+                    content-width: self.width;
+                    VerticalLayout {
+                        padding: 28px;
+                        spacing: 14px;
+                        Text { text: "Playback"; color: #ffffff; font-size: 19px; font-weight: 750; }
+                        SettingRow { label: "Reduce motion"; hint: "Disable Slint animations for accessibility"; value: root.theme.reduce-motion ? "On" : "Off"; selected: root.theme.reduce-motion; clicked => { root.theme.reduce-motion = !root.theme.reduce-motion; root.set-setting("reduce_motion", root.theme.reduce-motion ? "true" : "false"); } }
+                        SettingRow { label: "Audio quality"; hint: "Streaming quality for music and podcasts"; value: root.setting-quality == "VERY_HIGH" ? "Very high" : root.setting-quality == "HIGH" ? "High" : root.setting-quality == "NORMAL" ? "Normal" : root.setting-quality == "LOW" ? "Low" : "Automatic"; clicked => { root.set-setting("quality", root.setting-quality == "AUTO" ? "NORMAL" : root.setting-quality == "NORMAL" ? "HIGH" : root.setting-quality == "HIGH" ? "VERY_HIGH" : "AUTO"); } }
+                        Text { text: "Playback"; color: #ffffff; font-size: 19px; font-weight: 750; }
+                        SettingRow { label: "Audio quality"; hint: "Streaming quality for music and podcasts"; value: root.setting-quality == "VERY_HIGH" ? "Very high" : root.setting-quality == "HIGH" ? "High" : root.setting-quality == "NORMAL" ? "Normal" : root.setting-quality == "LOW" ? "Low" : "Automatic"; clicked => { root.set-setting("quality", root.setting-quality == "AUTO" ? "NORMAL" : root.setting-quality == "NORMAL" ? "HIGH" : root.setting-quality == "HIGH" ? "VERY_HIGH" : "AUTO"); } }
+                        SettingRow { label: "Autoplay"; hint: "Keep playing related tracks after the queue"; value: root.setting-autoplay ? "On" : "Off"; selected: root.setting-autoplay; clicked => { root.set-setting("autoplay", root.setting-autoplay ? "false" : "true"); } }
+                        SettingRow { label: "Normalize volume"; hint: "Balance loudness between tracks"; value: root.setting-normalize ? "On" : "Off"; selected: root.setting-normalize; clicked => { root.set-setting("normalize_volume", root.setting-normalize ? "false" : "true"); } }
+                        SettingRow { label: "Crossfade"; hint: "Blend the end of one track into the next"; value: root.setting-crossfade ? "On" : "Off"; selected: root.setting-crossfade; clicked => { root.set-setting("crossfade", root.setting-crossfade ? "false" : "true"); } }
+                        SettingRow { label: "Equalizer"; hint: "Six-band presets and manual gain controls"; value: "Open"; clicked => { root.current-page = "Equalizer"; root.equalizer-notice = "Reading equalizer…"; root.refresh-equalizer(); } }
+                        Text { text: "Video and history"; color: #ffffff; font-size: 19px; font-weight: 750; }
+                        SettingRow { label: "Music videos"; hint: "Use video versions when available"; value: root.setting-music-videos ? "On" : "Off"; selected: root.setting-music-videos; clicked => { root.set-setting("music_videos", root.setting-music-videos ? "false" : "true"); } }
+                        SettingRow { label: "Hide videos"; hint: "Leave video results out of music lists"; value: root.setting-hide-videos ? "On" : "Off"; selected: root.setting-hide-videos; clicked => { root.set-setting("hide_videos", root.setting-hide-videos ? "false" : "true"); } }
+                        SettingRow { label: "Listening history"; hint: "Save plays for recents, mixes, and recommendations"; value: root.setting-history ? "On" : "Off"; selected: root.setting-history; clicked => { root.set-setting("enable_history", root.setting-history ? "false" : "true"); } }
+                        SettingRow { label: "Play history"; hint: "Browse the account's YouTube Music history by day"; value: "Open"; clicked => { root.current-page = "History"; root.history-notice = "Loading account history…"; root.refresh-history(); } }
+                        SettingRow { label: "Listening stats"; hint: "Time, plays, streaks, top songs, artists, and albums"; value: "Open"; clicked => { root.current-page = "Stats"; root.stats-notice = "Calculating listening stats…"; root.stats-clear-armed = false; root.refresh-stats(root.stats-period); } }
+                        Text { text: "Podcasts"; color: #ffffff; font-size: 19px; font-weight: 750; }
+                        SettingRow { label: "Skip spoken promotions"; hint: "Use the recovered SponsorBlock chapter categories for YouTube episodes"; value: root.setting-podcast-sponsorblock ? "On" : "Off"; selected: root.setting-podcast-sponsorblock; clicked => { root.set-podcast-setting("sponsorblock", root.setting-podcast-sponsorblock ? "false" : "true"); } }
+                        SettingRow { label: "Podcast directory country"; hint: "Country used for charts and iTunes directory ranking"; value: root.setting-podcast-country; clicked => { root.set-podcast-setting("country", root.setting-podcast-country == "US" ? "GB" : root.setting-podcast-country == "GB" ? "NL" : root.setting-podcast-country == "NL" ? "CA" : root.setting-podcast-country == "CA" ? "AU" : "US"); } }
+                        SettingRow { label: "Podcast Index"; hint: "Write-only API key and secret expand directory coverage"; value: root.setting-podcast-index ? "Configured · Edit" : "Configure"; selected: root.setting-podcast-index; clicked => { root.podcast-index-key = ""; root.podcast-index-secret = ""; root.podcast-index-editor-open = !root.podcast-index-editor-open; } }
+                        if root.podcast-index-editor-open: Rectangle {
+                            height: 184px;
+                            border-radius: 8px;
+                            border-color: #ffffff14;
+                            border-width: 1px;
+                            background: #151518;
+                            VerticalLayout {
+                                padding: 14px;
+                                spacing: 8px;
+                                Text { text: "Podcast Index credentials"; color: #ffffff; font-size: 14px; font-weight: 700; }
+                                Text { text: "Existing values are never read back. Saving replaces both fields together."; color: #9d9da3; font-size: 11px; wrap: word-wrap; }
+                                Rectangle { height: 34px; border-radius: 5px; background: #0b0b0d; key-input := TextInput { x: 9px; y: 0px; width: parent.width - 18px; height: parent.height; text <=> root.podcast-index-key; color: #ffffff; selection-background-color: #ff1838; single-line: true; input-type: text; } }
+                                Rectangle { height: 34px; border-radius: 5px; background: #0b0b0d; secret-input := TextInput { x: 9px; y: 0px; width: parent.width - 18px; height: parent.height; text <=> root.podcast-index-secret; color: #ffffff; selection-background-color: #ff1838; single-line: true; input-type: password; } }
+                                HorizontalLayout {
+                                    spacing: 7px;
+                                    Rectangle { horizontal-stretch: 1; }
+                                    if root.setting-podcast-index: Chip { label: "Clear configured"; clicked => { root.set-podcast-index-credentials("", ""); root.podcast-index-key = ""; root.podcast-index-secret = ""; root.podcast-index-editor-open = false; } }
+                                    Chip { label: "Cancel"; clicked => { root.podcast-index-key = ""; root.podcast-index-secret = ""; root.podcast-index-editor-open = false; } }
+                                    Chip { label: "Save"; selected: true; clicked => { if root.podcast-index-key != "" && root.podcast-index-secret != "" { root.set-podcast-index-credentials(root.podcast-index-key, root.podcast-index-secret); root.podcast-index-key = ""; root.podcast-index-secret = ""; root.podcast-index-editor-open = false; } } }
+                                }
+                            }
+                        }
+                        Rectangle { height: 70px; border-radius: 8px; background: #151518; HorizontalLayout { padding: 16px; spacing: 10px; VerticalLayout { alignment: center; spacing: 3px; horizontal-stretch: 1; Text { text: "Podcast subscriptions"; color: #ffffff; font-size: 14px; font-weight: 650; } Text { text: "Import or export followed RSS shows as standard OPML"; color: #b3b3b3; font-size: 12px; } } Chip { label: "Import OPML"; clicked => { root.import-podcast-opml(); } } Chip { label: "Export OPML"; clicked => { root.export-podcast-opml(); } } } }
+                        Text { text: "Desktop"; color: #ffffff; font-size: 19px; font-weight: 750; }
+                        SettingRow { label: "Close to tray"; hint: "Keep playback running in the Windows notification area"; value: root.setting-close-to-tray ? "On" : "Off"; selected: root.setting-close-to-tray; clicked => { root.set-setting("close_to_tray", root.setting-close-to-tray ? "false" : "true"); } }
+                        SettingRow { label: "Local files"; hint: "Manage watched folders and play music stored on this PC"; value: "Manage"; clicked => { root.current-page = "Local Files"; root.local-notice = "Scanning local files…"; root.refresh-local(); } }
+                        SettingRow { label: "Downloads"; hint: "Offline mode, storage, progress, retry, and removal"; value: "Manage"; clicked => { root.current-page = "Downloads"; root.download-notice = "Loading downloads…"; root.refresh-downloads(); } }
+                        SettingRow { label: "Audio device"; hint: "Choose a connected Windows output or follow the system default"; value: "Choose"; clicked => { root.current-page = "Devices"; root.device-notice = "Reading audio devices…"; root.refresh-devices(); } }
+                        Text { text: "Connection"; color: #ffffff; font-size: 19px; font-weight: 750; }
+                        SettingRow { label: "Windows routing and proxy"; hint: "External VPN/TUN routing stays ordinary Windows networking"; value: root.setting-proxy-mode == "direct" ? "Direct" : root.setting-proxy-mode == "manual" ? root.proxy : "Automatic"; selected: root.setting-proxy-mode == "auto"; clicked => { root.set-setting("proxy_mode", root.setting-proxy-mode == "auto" ? "direct" : "auto"); } }
+                        if root.setting-proxy-mode == "manual": Rectangle {
+                            height: 54px;
+                            border-radius: 8px;
+                            background: #151518;
+                            HorizontalLayout {
+                                padding: 14px;
+                                spacing: 12px;
+                                Text { text: "Manual proxy URL"; color: #ffffff; font-size: 13px; font-weight: 700; horizontal-stretch: 1; }
+                                Rectangle { width: 200px; height: 34px; border-radius: 5px; background: #0b0b0d; proxy-input := TextInput { x: 9px; y: 0px; width: parent.width - 18px; height: parent.height; text <=> root.proxy; color: #ffffff; selection-background-color: #ff1838; single-line: true; input-type: text; } }
+                                Chip { label: "Save"; selected: true; clicked => { root.set-setting("proxy", root.proxy); } }
+                            }
+                        }
+                        Rectangle { height: 78px; border-radius: 8px; background: #151518; HorizontalLayout { padding: 16px; spacing: 12px; Image { source: @image-url("../assets/ztunes-mark.png"); width: 46px; height: 46px; image-fit: contain; } VerticalLayout { alignment: center; spacing: 3px; Text { text: "Ztunes native port"; color: #ffffff; font-size: 15px; font-weight: 700; } Text { text: root.backend-status; color: #b3b3b3; font-size: 12px; overflow: elide; } } Rectangle { horizontal-stretch: 1; } Chip { label: "Refresh"; clicked => { root.refresh-settings(); } } } }
+                    }
+                }
+            }
+
+            // Optional right panel.
+            if root.right-view != "": Rectangle {
+                width: 282px;
+                border-radius: 12px;
+                border-color: #ffffff11;
+                border-width: 1px;
+                background: #0d0d10;
+                clip: true;
+                VerticalLayout {
+                    spacing: 0px;
+                    PanelHeader { title: root.right-view == "Now playing" ? root.now-title : root.right-view; close => { root.right-view = ""; } }
+                    if root.right-view == "Now playing": ScrollView {
+                        vertical-stretch: 1;
+                        content-width: self.width;
+                        VerticalLayout {
+                            padding-left: 16px;
+                            padding-right: 16px;
+                            padding-bottom: 16px;
+                            spacing: 14px;
+                            ArtCover { width: 248px; height: 248px; tone: #ef8992; accent: #2b718f; artwork: root.now-artwork; has-artwork: root.now-has-artwork; }
+                            HorizontalLayout {
+                                Text { text: root.now-title; color: #ffffff; font-size: 21px; font-weight: 800; horizontal-stretch: 1; overflow: elide; }
+                                SymbolButton { glyph: root.liked ? "●" : "+"; active: root.liked; enabled: root.now-video-id != ""; clicked => { root.liked = !root.liked; root.rate-current(root.now-video-id, root.liked); } }
+                            }
+                            Text { text: root.now-artist; color: #b3b3b3; font-size: 13px; }
+                            Rectangle {
+                                height: 112px;
+                                border-radius: 9px;
+                                background: #151518;
+                                VerticalLayout {
+                                    padding: 14px;
+                                    spacing: 9px;
+                                    Text { text: root.queue-source-name == "" ? "Current queue" : "Playing from"; color: #b3b3b3; font-size: 12px; font-weight: 700; }
+                                    Text { text: root.queue-source-name == "" ? "Ztunes" : root.queue-source-name; color: #ffffff; font-size: 18px; font-weight: 800; overflow: elide; }
+                                    Text { text: root.position-label + "  /  " + root.duration-label; color: #b3b3b3; font-size: 12px; }
+                                }
+                            }
+                            Rectangle {
+                                height: 76px;
+                                border-radius: 9px;
+                                background: #ffffff0b;
+                                HorizontalLayout {
+                                    padding: 12px;
+                                    spacing: 8px;
+                                    Chip { label: root.shuffle ? "Shuffle on" : "Shuffle"; selected: root.shuffle; clicked => { root.toggle-shuffle(); } }
+                                    Chip { label: root.repeat-mode == 2 ? "Repeat one" : root.repeat-mode == 1 ? "Repeat all" : "Repeat"; selected: root.repeat-mode != 0; clicked => { root.set-repeat(root.repeat-mode == 2 ? 0 : root.repeat-mode + 1); } }
+                                }
+                            }
+                            Rectangle {
+                                height: 190px;
+                                border-radius: 9px;
+                                background: #ffffff0b;
+                                VerticalLayout {
+                                    padding: 12px;
+                                    spacing: 8px;
+                                    HorizontalLayout {
+                                        Text { text: "Sleep timer"; color: #ffffff; font-size: 14px; font-weight: 750; horizontal-stretch: 1; }
+                                        if root.sleep-timer-mode != "off": Chip { label: "Turn off"; selected: true; clicked => { root.cancel-sleep-timer(); } }
+                                    }
+                                    Text {
+                                        text: root.sleep-timer-mode == "timed" ? root.sleep-timer-label : root.sleep-timer-mode == "endOfTrack" ? "Stops at the end of this " + (root.now-is-episode ? "episode" : "track") : "Fade out and pause automatically";
+                                        color: root.sleep-timer-mode == "off" ? #8c8c92 : #ff7a8c;
+                                        font-size: 11px;
+                                        wrap: word-wrap;
+                                    }
+                                    HorizontalLayout {
+                                        spacing: 5px;
+                                        Chip { label: "5 min"; clicked => { root.set-sleep-timer(5, false); } }
+                                        Chip { label: "10 min"; clicked => { root.set-sleep-timer(10, false); } }
+                                        Chip { label: "15 min"; clicked => { root.set-sleep-timer(15, false); } }
+                                    }
+                                    HorizontalLayout {
+                                        spacing: 5px;
+                                        Chip { label: "30 min"; clicked => { root.set-sleep-timer(30, false); } }
+                                        Chip { label: "45 min"; clicked => { root.set-sleep-timer(45, false); } }
+                                        Chip { label: "1 hour"; clicked => { root.set-sleep-timer(60, false); } }
+                                    }
+                                    Chip { label: root.now-is-episode ? "End of episode" : "End of track"; selected: root.sleep-timer-mode == "endOfTrack"; clicked => { root.set-sleep-timer(0, true); } }
+                                }
+                            }
+                        }
+                    }
+                    if root.right-view == "Lyrics": ScrollView {
+                        vertical-stretch: 1;
+                        content-width: self.width;
+                        VerticalLayout {
+                            padding-left: 16px;
+                            padding-right: 16px;
+                            padding-bottom: 18px;
+                            spacing: 12px;
+                            if root.lyrics-status != "": Rectangle {
+                                height: 120px;
+                                Text { text: root.lyrics-status; color: #b3b3b3; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; wrap: word-wrap; }
+                            }
+                            for line in root.lyrics-lines: lyric-row := Rectangle {
+                                property <bool> active: line.time-ms >= 0 && root.position * 1000 >= line.time-ms && (line.end-time-ms < 0 || root.position * 1000 < line.end-time-ms);
+                                min-height: line.secondary == "" ? 42px : 62px;
+                                border-radius: 7px;
+                                background: lyric-row.active ? #ffffff12 : touch.has-hover ? #ffffff0a : transparent;
+                                VerticalLayout {
+                                    padding: 8px;
+                                    spacing: 4px;
+                                    Text { text: line.text; color: lyric-row.active ? #ffffff : #b3b3b3; font-size: lyric-row.active ? 16px : 14px; font-weight: lyric-row.active ? 750 : 550; wrap: word-wrap; }
+                                    if line.secondary != "": Text { text: line.secondary; color: #7f7f85; font-size: 11px; wrap: word-wrap; }
+                                }
+                                touch := TouchArea { enabled: line.time-ms >= 0; clicked => { root.seek-requested(line.time-ms / 1000); } }
+                            }
+                            if root.lyrics-source != "": Text { text: root.lyrics-source; color: #6f6f75; font-size: 10px; horizontal-alignment: center; wrap: word-wrap; }
+                        }
+                    }
+                    if root.right-view == "Chapters": ScrollView {
+                        vertical-stretch: 1;
+                        content-width: self.width;
+                        VerticalLayout {
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            padding-bottom: 16px;
+                            spacing: 5px;
+                            if root.chapters-status != "": Text { text: root.chapters-status; color: #8c8c92; font-size: 11px; horizontal-alignment: center; wrap: word-wrap; }
+                            for chapter[index] in root.chapter-rows: chapter-row := Rectangle {
+                                property <bool> active: root.position >= chapter.start-secs && (index + 1 >= root.chapter-rows.length || root.position < root.chapter-rows[index + 1].start-secs);
+                                height: 58px;
+                                border-radius: 7px;
+                                background: chapter-row.active ? #ffffff12 : chapter-touch.has-hover ? #ffffff0a : #151518;
+                                HorizontalLayout {
+                                    padding-left: 7px;
+                                    padding-right: 7px;
+                                    spacing: 7px;
+                                    if chapter.has-artwork: Rectangle { width: 44px; height: 44px; border-radius: 4px; clip: true; Image { source: chapter.artwork; width: parent.width; height: parent.height; image-fit: cover; } }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        spacing: 3px;
+                                        horizontal-stretch: 1;
+                                        Text { text: chapter.title; color: chapter-row.active ? #ffffff : #d0d0d4; font-size: 12px; font-weight: chapter-row.active ? 750 : 550; overflow: elide; }
+                                        Text { text: chapter.start-label + (chapter.duration-label == "" ? "" : " · " + chapter.duration-label); color: chapter-row.active ? #ff5167 : #77777d; font-size: 10px; }
+                                    }
+                                    if chapter.url != "": SymbolButton { glyph: "↗"; clicked => { root.open-external(chapter.url); } }
+                                }
+                                chapter-touch := TouchArea { width: parent.width - (chapter.url == "" ? 0px : 42px); clicked => { root.seek-requested(chapter.start-secs); } }
+                            }
+                            if root.chapters-source != "": Text { text: "Source: " + root.chapters-source; color: #66666c; font-size: 9px; horizontal-alignment: center; }
+                        }
+                    }
+                    if root.right-view == "Devices": ScrollView {
+                        vertical-stretch: 1;
+                        content-width: self.width;
+                        VerticalLayout {
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            padding-bottom: 14px;
+                            spacing: 6px;
+                            if root.device-notice != "": Text { text: root.device-notice; color: #8c8c92; font-size: 11px; horizontal-alignment: center; wrap: word-wrap; }
+                            for device in root.device-rows: Rectangle {
+                                height: 58px;
+                                border-radius: 7px;
+                                border-width: device.selected ? 1px : 0px;
+                                border-color: #ff5167;
+                                background: device.selected ? #241519 : #151518;
+                                HorizontalLayout {
+                                    padding-left: 10px;
+                                    padding-right: 10px;
+                                    spacing: 8px;
+                                    Text { text: device.selected ? "●" : "○"; color: device.selected ? #ff5167 : #707076; font-size: 14px; vertical-alignment: center; }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        spacing: 2px;
+                                        horizontal-stretch: 1;
+                                        Text { text: device.description; color: #ffffff; font-size: 12px; font-weight: 700; overflow: elide; }
+                                        Text { text: device.active ? "Active" : device.name; color: device.active ? #ff8c9b : #8c8c92; font-size: 10px; overflow: elide; }
+                                    }
+                                }
+                                TouchArea { clicked => { root.set-audio-device(device.name); } }
+                            }
+                            Chip { label: "Refresh"; clicked => { root.device-notice = "Reading audio devices…"; root.refresh-devices(); } }
+                        }
+                    }
+                    if root.right-view == "Queue": ScrollView {
+                        vertical-stretch: 1;
+                        content-width: self.width;
+                        VerticalLayout {
+                            padding-left: 8px;
+                            padding-right: 8px;
+                            padding-bottom: 14px;
+                            spacing: 3px;
+                            HorizontalLayout {
+                                height: 40px;
+                                padding-left: 8px;
+                                padding-right: 4px;
+                                Text { text: root.queue-source-name == "" ? "Queue" : root.queue-source-name; color: #b3b3b3; font-size: 11px; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                            }
+                            if root.queue-prev-track != "": Rectangle {
+                                height: 38px;
+                                border-radius: 6px;
+                                background: #ffffff0b;
+                                Text { text: "‹ Back to " + root.queue-prev-track; color: #ffffff; font-size: 11px; x: 10px; width: parent.width - 20px; height: parent.height; vertical-alignment: center; overflow: elide; }
+                                TouchArea { clicked => { root.back-to-previous(); } }
+                            }
+                            if root.queue-items.length == 0: Rectangle {
+                                height: 160px;
+                                VerticalLayout {
+                                    alignment: center;
+                                    spacing: 8px;
+                                    Text { text: root.queue-status; color: #ffffff; font-size: 16px; font-weight: 750; horizontal-alignment: center; }
+                                    Text { text: "Play a song or add tracks to see them here."; color: #8c8c92; font-size: 11px; horizontal-alignment: center; wrap: word-wrap; }
+                                }
+                            }
+                            for song[row] in root.queue-items: VerticalLayout {
+                                spacing: 2px;
+                                if song.heading != "": HorizontalLayout {
+                                    height: 34px;
+                                    padding-left: 8px;
+                                    padding-right: 6px;
+                                    Text { text: song.heading; color: #ffffff; font-size: 13px; font-weight: 750; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                                    if song.heading == "Next in queue": Chip { label: "Clear"; clicked => { root.clear-queue(); } }
+                                }
+                                QueueItem {
+                                    index: song.index;
+                                    title: song.title;
+                                    artist: song.artist;
+                                    duration: song.duration;
+                                    current: song.current;
+                                    unavailable: song.unavailable;
+                                    can-move-up: row > 1 && !song.unavailable;
+                                    can-move-down: row > 0 && row + 1 < root.queue-items.length && !song.unavailable;
+                                    play => { root.play-queue-index(song.index); }
+                                    remove => { root.remove-queue-index(song.index); }
+                                    move-up => { root.move-queue-index(song.index, song.index - 1); }
+                                    move-down => { root.move-queue-index(song.index, song.index + 1); }
+                                }
+                            }
+                            Rectangle {
+                                height: 48px;
+                                background: transparent;
+                                HorizontalLayout {
+                                    padding-left: 8px;
+                                    Text { text: root.queue-autoplay ? "Autoplay is on" : "Autoplay is off"; color: #9b9ba1; font-size: 11px; vertical-alignment: center; horizontal-stretch: 1; }
+                                    Chip { label: root.queue-autoplay ? "On" : "Off"; selected: root.queue-autoplay; clicked => { root.set-autoplay(!root.queue-autoplay); } }
+                                }
+                            }
+                        }
+                    }
+                    if root.right-view == "Devices": VerticalLayout {
+                        padding: 20px;
+                        spacing: 16px;
+                        Text { text: "Current device"; color: #ffffff; font-size: 15px; font-weight: 750; }
+                        Rectangle { height: 76px; border-radius: 8px; background: #151518; HorizontalLayout { padding: 14px; spacing: 12px; Text { text: "▣"; color: #ff1838; font-size: 25px; vertical-alignment: center; } VerticalLayout { alignment: center; Text { text: "This computer"; color: #ff5167; font-size: 14px; font-weight: 700; } Text { text: "Ztunes · Windows"; color: #b3b3b3; font-size: 12px; } } } }
+                        Text { text: "Other devices appear here when device sync is available."; color: #b3b3b3; font-size: 12px; wrap: word-wrap; }
+                        Rectangle { vertical-stretch: 1; }
+                    }
+                }
+            }
+        }
+
+        Rectangle { height: 8px; background: #050506; }
+
+        // Recovered shell: exact 72px, three zones.
+        Rectangle {
+            height: 72px;
+            background: #050506;
+            HorizontalLayout {
+                padding-left: 8px;
+                padding-right: 8px;
+                spacing: 10px;
+                Rectangle {
+                    width: 30%;
+                    min-width: 190px;
+                    background: transparent;
+                    HorizontalLayout {
+                        spacing: 12px;
+                        ArtCover { width: 56px; height: 56px; tone: #ef8992; accent: #2b718f; artwork: root.now-artwork; has-artwork: root.now-has-artwork; }
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 3px;
+                            Text { text: root.now-title; color: #ffffff; font-size: 13px; overflow: elide; }
+                            Text { text: root.now-artist; color: #b3b3b3; font-size: 11px; overflow: elide; }
+                        }
+                        SymbolButton { glyph: root.liked ? "●" : "+"; active: root.liked; enabled: root.now-video-id != ""; clicked => { root.liked = !root.liked; root.rate-current(root.now-video-id, root.liked); } }
+                    }
+                }
+                VerticalLayout {
+                    width: 40%;
+                    max-width: 722px;
+                    alignment: center;
+                    spacing: 4px;
+                    HorizontalLayout {
+                        height: 34px;
+                        alignment: center;
+                        spacing: 10px;
+                        SymbolButton { glyph: "⌘"; active: root.shuffle; clicked => { root.toggle-shuffle(); } }
+                        SymbolButton { glyph: "|◀"; clicked => { root.previous-track(); } }
+                        Rectangle {
+                            width: 32px;
+                            height: 32px;
+                            border-radius: 16px;
+                            background: #ffffff;
+                            Text { text: root.playing ? "Ⅱ" : "▶"; color: #000000; font-size: 14px; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
+                            TouchArea { clicked => { root.playing = !root.playing; root.toggle-playback(); } }
+                        }
+                        SymbolButton { glyph: "▶|"; clicked => { root.next-track(); } }
+                        SymbolButton { glyph: root.repeat-mode == 2 ? "①" : "↻"; active: root.repeat-mode != 0; clicked => { root.set-repeat(root.repeat-mode == 2 ? 0 : root.repeat-mode + 1); } }
+                    }
+                    HorizontalLayout {
+                        height: 22px;
+                        spacing: 8px;
+                        Text { text: root.position-label; color: #b3b3b3; font-size: 10px; vertical-alignment: center; width: 36px; horizontal-alignment: right; }
+                        ZSlider { horizontal-stretch: 1; minimum: 0; maximum: root.duration; value <=> root.position; changed(v) => { root.seek-requested(v); } }
+                        Text { text: root.duration-label; color: #b3b3b3; font-size: 10px; vertical-alignment: center; width: 36px; }
+                    }
+                }
+                Rectangle {
+                    width: 30%;
+                    min-width: 200px;
+                    background: transparent;
+                    HorizontalLayout {
+                        alignment: end;
+                        spacing: 1px;
+                        if root.now-is-episode: Chip {
+                            label: root.playback-speed < 1 ? "0.75×" : root.playback-speed < 1.13 ? "1×" : root.playback-speed < 1.38 ? "1.25×" : root.playback-speed < 1.63 ? "1.5×" : root.playback-speed < 1.88 ? "1.75×" : root.playback-speed < 2.25 ? "2×" : root.playback-speed < 2.75 ? "2.5×" : "3×";
+                            selected: root.playback-speed != 1;
+                            clicked => {
+                                root.playback-speed = root.playback-speed < 1 ? 1 : root.playback-speed < 1.13 ? 1.25 : root.playback-speed < 1.38 ? 1.5 : root.playback-speed < 1.63 ? 1.75 : root.playback-speed < 1.88 ? 2 : root.playback-speed < 2.25 ? 2.5 : root.playback-speed < 2.75 ? 3 : 0.75;
+                                root.set-episode-speed(root.playback-speed);
+                            }
+                        }
+                        if root.now-is-episode: SymbolButton { glyph: "≣"; active: root.right-view == "Chapters"; clicked => { root.right-view = root.right-view == "Chapters" ? "" : "Chapters"; if root.right-view == "Chapters" { root.load-chapters(root.now-video-id, root.duration); } } }
+                        SymbolButton { glyph: "◔"; active: root.sleep-timer-mode != "off"; clicked => { root.right-view = "Now playing"; root.refresh-sleep-timer(); } }
+                        SymbolButton { glyph: "▣"; active: root.right-view == "Now playing"; clicked => { root.right-view = root.right-view == "Now playing" ? "" : "Now playing"; if root.right-view == "Now playing" { root.refresh-sleep-timer(); } } }
+                        SymbolButton { glyph: "♩"; active: root.right-view == "Lyrics"; enabled: root.now-video-id != ""; clicked => { root.right-view = root.right-view == "Lyrics" ? "" : "Lyrics"; if root.right-view == "Lyrics" { root.load-lyrics(root.now-video-id, root.now-title, root.now-artist, root.duration); } } }
+                        SymbolButton { glyph: "☷"; active: root.right-view == "Queue"; clicked => { root.right-view = root.right-view == "Queue" ? "" : "Queue"; } }
+                        SymbolButton { glyph: "▧"; active: root.right-view == "Devices"; clicked => { root.right-view = root.right-view == "Devices" ? "" : "Devices"; if root.right-view == "Devices" { root.device-notice = "Reading audio devices…"; root.refresh-devices(); } } }
+                        Text { text: root.volume == 0 ? "×" : "◖"; color: #b3b3b3; font-size: 14px; vertical-alignment: center; }
+                        ZSlider { width: 90px; minimum: 0; maximum: 100; value <=> root.volume; changed(v) => { root.volume-requested(v); } }
+                        SymbolButton { glyph: "□"; }
+                    }
+                }
+            }
+        }
+    }
+}

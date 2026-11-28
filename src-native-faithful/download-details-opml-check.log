@@ -1,0 +1,5 @@
+   Compiling ztunes-native-faithful v1.1.0-alpha.10 (/home/user/ztunes-recovered-source/src-native-faithful)
+    Checking player v1.1.0-alpha.8 (/home/user/ztunes-recovered-source/crates/player)
+    Checking innertube v1.1.0-alpha.8 (/home/user/ztunes-recovered-source/crates/innertube)
+    Checking encore-core v1.1.0-alpha.8 (/home/user/ztunes-recovered-source/crates/core)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 42.97s
